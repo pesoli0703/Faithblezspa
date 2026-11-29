@@ -23,12 +23,13 @@ module.exports = async (req, res) => {
       });
       const result = await response.json();
       const reason = result.error?.details?.find(d => d.reason)?.reason;
-      const known = ['API_KEY_INVALID', 'API_KEY_SERVICE_BLOCKED', 'ACCESS_TOKEN_TYPE_UNSUPPORTED', 'SERVICE_DISABLED', 'API_KEY_EXPIRED', 'API_KEY_HTTP_REFERRER_BLOCKED', 'API_KEY_IP_ADDRESS_BLOCKED'];
-      return {status: response.status, reason: known.includes(reason) ? reason : null, textReturned: !!result.candidates?.[0]?.content?.parts?.some(p => p.text)};
+      const message = result.error?.message || '';
+      const category = /location|country|region/i.test(message) ? 'LOCATION' : /not valid|invalid.*key/i.test(message) ? 'INVALID_KEY' : /disabled|has not been used|enable it/i.test(message) ? 'SERVICE_DISABLED' : /permission|denied/i.test(message) ? 'PERMISSION_DENIED' : /quota|rate limit/i.test(message) ? 'QUOTA' : null;
+      return {status: response.status, reason: typeof reason === 'string' && /^[A-Z_]{1,60}$/.test(reason) ? reason : null, category, textReturned: !!result.candidates?.[0]?.content?.parts?.some(p => p.text)};
     } catch { return {status:0}; }
   }
   const rawList = await call(raw, false);
   const cleanedList = raw === cleaned ? rawList : await call(cleaned, false);
-  const generate = cleanedList.status === 200 ? await call(cleaned, true) : null;
-  return res.status(200).json({configured:!!raw, hadOuterFormatting:raw !== cleaned, containsWhitespace:/\s/.test(cleaned), looksMasked:/[•*…]/.test(cleaned), supportedKeyPrefix:/^(AQ\.|AIza)/.test(cleaned), rawList, cleanedList, generate});
+  const generate = await call(cleaned, true);
+  return res.status(200).json({configured:!!raw, hadOuterFormatting:raw !== cleaned, containsWhitespace:/\s/.test(cleaned), looksMasked:/[•*…]/.test(cleaned), supportedKeyPrefix:/^(AQ\.|AIza)/.test(cleaned), aqLengthExpected:!cleaned.startsWith('AQ.') || cleaned.length === 53, rawList, cleanedList, generate});
 };
