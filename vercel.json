@@ -1,0 +1,4 @@
+{
+  "functions": { "api/chat.js": { "includeFiles": "index.html", "maxDuration": 30 } },
+  "headers": [{ "source": "/db/:path*", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }]
+}
