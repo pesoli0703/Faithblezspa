@@ -47,5 +47,5 @@ test('leads require explicit consent and are inserted without transcript', async
 });
 test('provider failures give safe errors and do not leak upstream data', async () => {
   setup(); global.fetch = async url => url.includes('/rpc/') ? reply(true) : reply({error:'secret provider error'}, 401);
-  const result = await call({action:'chat',messages:[{role:'user',content:'hi'}]}); assert.equal(result.code,503); assert.doesNotMatch(JSON.stringify(result.body), /secret/);
+  const result = await call({action:'chat',messages:[{role:'user',content:'hi'}]}); assert.equal(result.code,503); assert.equal(result.body.code,'AI_AUTH_FAILED'); assert.doesNotMatch(JSON.stringify(result.body), /secret/);
 });
