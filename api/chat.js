@@ -76,7 +76,8 @@ module.exports = async function handler(req, res) {
       body: JSON.stringify({systemInstruction: {parts: [{text: prompt}]}, contents: messages.map(m => ({role: m.role === 'assistant' ? 'model' : 'user', parts: [{text: m.content}]})), generationConfig}), signal: AbortSignal.timeout(20000)
     });
     if (!response.ok) {
-      if (response.status === 401 || response.status === 403) failureCode = 'AI_AUTH_FAILED';
+      if (response.status === 401) failureCode = 'AI_AUTH_FAILED';
+      else if (response.status === 403) failureCode = 'AI_ACCESS_DENIED';
       else if (response.status === 429) failureCode = 'AI_QUOTA_EXCEEDED';
       throw new Error('AI provider unavailable');
     }
